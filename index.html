@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Instagram grew last year. It's probably shrinking now.</title>
+<meta name="claude:search" content="A personal internship blog post, a project deep dive about building a Bayesian model of social media follower growth for a university marketing team. Long-form article with a large title, short paragraphs and four chart figures with captions. Similar to a Medium essay.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f0f0f);--ink:light-dark(#141414,#ededed);--soft:light-dark(#5a5a5a,#a8a8a8);--mint:#b8f5d0;--line:light-dark(#e6e6e6,#2a2a2a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--mint);color:#0b0b0b;padding:72px 20px 56px}
+header div,main{max-width:680px;margin:0 auto}
+h1{font:700 clamp(34px,6vw,52px)/1.05 "Space Grotesk",sans-serif;margin:0 0 20px;letter-spacing:-.01em}
+.sub{font-size:19px;line-height:1.5;margin:0 0 24px}
+.by{font-size:14px;margin:0}
+main{padding:48px 20px 80px}
+h2{font:700 26px/1.2 "Space Grotesk",sans-serif;margin:52px 0 12px}
+p{margin:0 0 18px}
+.lead{font-size:21px;line-height:1.5;font-weight:600}
+figure{margin:36px -20px;padding:0}
+figure img{display:block;width:100%;height:auto;background:#fff;border-radius:6px}
+figcaption{font-size:14px;line-height:1.55;color:var(--soft);padding:12px 20px 0}
+figcaption b{color:var(--ink)}
+@media(min-width:760px){figure{margin:40px -60px}figcaption{padding:12px 60px 0}}
+footer{border-top:1px solid var(--line);margin-top:56px;padding-top:20px;font-size:14px;color:var(--soft)}
+</style>
+</head>
+<body>
+<header><div>
+<h1>Instagram grew last year. It's probably shrinking now.</h1>
+<p class="sub">What a Bayesian model taught me, and our marketing team, about trusting a single number.</p>
+<p class="by">Ana Soporean</p>
+</div></header>
+
+<main>
+<p class="lead">The model I had spent weeks building told me that Instagram was still growing, even though our account had lost followers six months in a row.</p>
+
+<p>On paper, the model fit the data reasonably well, but when I asked it to simulate our follower history, its story didn't match what had actually happened. That mismatch turned out to be the most useful thing I found all summer.</p>
+
+<h2>The question behind the request</h2>
+<p>In summer 2025, I joined Minerva's Marketing Team with a broad brief: summarize how our online channels were performing. In my first week, I asked my supervisor, Alexandra, what decision the analysis should support. The team needed to decide how to divide its content effort across platforms for the coming year.</p>
+<p>That changed my question. I now needed to work out which platforms were actually growing and how sure we could be.</p>
+<p>Our reports said things like "TikTok grew 63%," but a single number gives no sense of how far it can be trusted.</p>
+
+<h2>The spreadsheet that disagreed with itself</h2>
+<p>The data came as a ten-tab Google Sheets export covering two years of website analytics, six social platforms and influencer campaigns. It was laid out for reading rather than analysis, so I wrote a pandas pipeline to reshape it into one long table.</p>
+<p>Next, I checked whether the numbers agreed with each other. Pages per session should equal pageviews divided by sessions, and a "Total" row should equal the sum of its platforms. I turned eight rules like these into automated tests, and several failed.</p>
+<p>In one month, the sheet recorded 94,650.27 pages per session when the real value was 3.13. The social media total was wrong in 8 of 21 months because YouTube had been added to it in December 2024 without any note, making it look as if followers had suddenly jumped. One quarterly summary even said sessions per user had fallen by 13.9%, when they had risen by 3.9%.</p>
+
+<figure>
+<img src="figures/fig6_total_row_check.png" alt="Line chart comparing the reported Total row with the sum of five platforms; the Total jumps above the sum from December 2024 when YouTube was added." loading="lazy">
+<figcaption>Figure 1  The reported "Total" row (orange) against the actual sum of the platforms (blue). Adding YouTube quietly made followers look like they jumped while the real total kept falling. <b>A total is only as honest as its definition.</b></figcaption>
+</figure>
+
+<p>Rather than quietly correcting these errors, I took each one to whoever owned that part of the sheet. Marina confirmed the 94,650 figure was a pageview total pasted into the wrong cell, and we fixed the master copy so the error would not return.</p>
+
+<h2>Letting growth change its mind</h2>
+<p>This brings me back to Instagram. My early model gave each platform one fixed growth rate for the whole period. Because Instagram had grown over the year as a whole, the model assumed it was still growing, despite its recent decline.</p>
+
+<figure>
+<img src="figures/fig1_indexed_followers.png" alt="Six small line charts of followers per platform indexed to 100. Instagram peaks in December 2024 and then declines; LinkedIn and TikTok rise steadily; Facebook falls." loading="lazy">
+<figcaption>Figure 2  Followers per platform, each indexed to 100 at its first month. Instagram peaked in December 2024 and has slid since. <b>The yearly total hid the turn.</b></figcaption>
+</figure>
+
+<p>To fix this, I let each growth rate drift gradually from month to month, and I used a heavy-tailed distribution so that one-off shocks, like Facebook losing 5,553 followers in a single month, would not distort the estimates. I built the models in PyMC and compared them on data they had not seen. The drifting model clearly performed better, and 91% of real observations fell inside its 89% intervals.</p>
+
+<figure>
+<img src="figures/fig2_m4_vs_m5.png" alt="Six panels comparing a flat fixed growth rate in orange with a drifting growth rate in blue; for Instagram the blue line falls below zero in 2025 while the orange stays positive." loading="lazy">
+<figcaption>Figure 3  Fixed growth rate (orange) vs. a rate that drifts over time (blue), with 89% intervals. For Instagram, the flat line stays above zero while the data fall below it. <b>A single average can hide a trend that has already reversed.</b></figcaption>
+</figure>
+
+<h2>What the team learned</h2>
+<p>The results changed how the team saw its audience. LinkedIn is our most reliable channel, growing roughly 17 to 28% a year. TikTok is growing around 32%, about half its headline figure, which a single December spike had inflated. Facebook, our largest account, is almost certainly shrinking by about 2.4% a year.</p>
+<p>And Instagram, which grew 5.2% over the year, now has a 91% probability of shrinking.</p>
+
+<figure>
+<img src="figures/fig3_current_growth.png" alt="Dot and interval chart of current annual growth per platform: TikTok 32.3%, LinkedIn 22.5%, YouTube 6.2%, Twitter -0.8%, Facebook -2.4%, Instagram -2.5%, with actual FY25 growth shown as diamonds." loading="lazy">
+<figcaption>Figure 4  Where each platform is heading now (dots, with 89% intervals) against what it did over FY25 (diamonds). TikTok's diamond sits far right of its estimate; Instagram's sits on the wrong side of zero. <b>The range matters as much as the point.</b></figcaption>
+</figure>
+
+<p>In practice, our growth now comes from the smaller platforms, so total follower count is a misleading measure of success.</p>
+
+<h2>What I'd tell myself in June</h2>
+<p>Alexandra gave me feedback in three rounds. First she asked for fewer charts, then for a way to compare platforms over time, and finally she asked how confident we could be in each number. That last question was the one I had been working toward all summer.</p>
+<p>I also learned to state each finding twice, once with intervals for anyone checking the method and once in plain language for the people acting on it. Before leaving, I handed over a workbook whose charts update when someone adds a month, along with a data dictionary and a README.</p>
+<p>The lesson I will keep is the one Instagram taught me. A model can fit the data well and still be wrong about the thing you care about, and the only way to find out is to ask it to reproduce reality and watch closely where it fails.</p>
+
+<footer>Written for EL199 at Minerva University. Data: Minerva Marketing Team analytics export, FY24-FY25.</footer>
+</main>
+</body>
+</html>
